@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电商经营分析看板 · 离线数仓</title>
+  <link rel="stylesheet" href="static/css/dashboard.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="返回总览">
+      <span class="brand-mark">DW</span>
+      <span class="brand-text">
+        <strong>电商经营分析看板</strong>
+        <small>E-COMMERCE DATA WAREHOUSE</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="看板区块">
+      <a href="#overview" class="active">总览</a>
+      <a href="#growth">活跃与复购</a>
+      <a href="#tiers">活跃分层</a>
+      <a href="#products">商品品类</a>
+      <a href="#rfm">RFM</a>
+      <a href="#sentiment">口碑</a>
+      <a href="#channel">渠道</a>
+    </nav>
+    <div class="top-meta">
+      <span class="batch" id="batchLabel">批次 dt=2025-01-05</span>
+      <span class="live"><i></i>离线快照</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ============================== 01 总览 ============================== -->
+    <section class="hero section" id="overview">
+      <div class="hero-head">
+        <div class="hero-copy">
+          <div class="eyebrow">ODS → DWD → DWS → ADS ｜ META 质量治理</div>
+          <h1>从订单明细到经营结论，<br><span>口径唯一</span>的电商数仓看板</h1>
+        </div>
+        <div class="hero-side">
+          <div class="hero-tags">
+            <span>Hive 3.1.3</span>
+            <span>MySQL 8.0</span>
+            <span>ECharts 5</span>
+            <span>离线可用</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="panel panel-wide">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">01 / 经营走势</span>
+            <h2>GMV 与有效订单</h2>
+          </div>
+          <div class="seg-control" id="dailyRange" role="group" aria-label="选择时间范围">
+            <button type="button" class="seg-btn" data-days="30">近 30 天</button>
+            <button type="button" class="seg-btn" data-days="90">近 90 天</button>
+            <button type="button" class="seg-btn active" data-days="365">全年</button>
+          </div>
+        </div>
+        <div id="chartDaily" class="chart chart-daily"></div>
+        <div class="conclusion" id="conclOverview"></div>
+        <div class="note">
+          口径：GMV 为有效订单（Paid / Shipped / Delivered）的 amount 合计；日趋势按订单日期聚合，日活 = 当日有有效订单的去重用户数。
+        </div>
+      </div>
+
+      <div class="quality-strip" id="qualityStrip"></div>
+      <div class="quality-alert" id="qualityAlert"></div>
+    </section>
+
+    <!-- ============================== 02 活跃与复购 ============================== -->
+    <section class="section" id="growth">
+      <div class="section-head">
+        <span class="section-index">02</span>
+        <div>
+          <h2 class="section-title">用户活跃与复购</h2>
+          <p class="section-desc">先看“每天有多少人来买”，再看“买过的人有多少继续买”。</p>
+        </div>
+        <span class="section-chip">DWS 日活 / 月度复购</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">日活趋势</span>
+              <h2>有效购买用户数</h2>
+            </div>
+            <span class="panel-pill">含 7 日均线</span>
+          </div>
+          <div id="chartDau" class="chart"></div>
+          <div class="conclusion" id="conclDau"></div>
+          <div class="note">日活口径：当日至少有一笔有效订单的用户数；折线平滑仅作视觉处理，不改变数值。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">月度复购</span>
+              <h2>复购率与购买用户</h2>
+            </div>
+            <span class="panel-pill">2024 全年</span>
+          </div>
+          <div id="chartRepurchase" class="chart"></div>
+          <div class="conclusion" id="conclRepurchase"></div>
+          <div class="note">
+            月度复购率 = 当月有效订单数 ≥ 2 的购买用户数 / 当月购买用户数。2025-01 仅 1~2 日数据，为部分月，趋势图剔除以避免误读；全年用户级复购率见 KPI 卡。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 03 活跃分层 ============================== -->
+    <section class="section" id="tiers">
+      <div class="section-head">
+        <span class="section-index">03</span>
+        <div>
+          <h2 class="section-title">用户活跃层级</h2>
+          <p class="section-desc">按距基线日期最近一次有效购买分层：30 / 90 / 180 天，以及“沉睡”。</p>
+        </div>
+        <span class="section-chip">DWS 用户活跃度</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">层级结构</span>
+              <h2>用户人数占比</h2>
+            </div>
+            <span class="panel-pill">总用户 98,673</span>
+          </div>
+          <div id="chartTierDonut" class="chart"></div>
+          <div class="conclusion" id="conclTier"></div>
+          <div class="note">高活跃 ≤30 天；中活跃 31~90 天；低活跃 91~180 天；沉睡 &gt;180 天或从未有效购买。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">贡献对比</span>
+              <h2>用户占比 vs GMV 占比</h2>
+            </div>
+            <span class="panel-pill">GMV 贡献</span>
+          </div>
+          <div id="chartTierGmv" class="chart"></div>
+          <div class="conclusion" id="conclTierGmv"></div>
+          <div class="note">GMV 为有效订单 amount 合计；沉睡层包含从未有效购买的用户。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 04 商品品类 ============================== -->
+    <section class="section" id="products">
+      <div class="section-head">
+        <span class="section-index">04</span>
+        <div>
+          <h2 class="section-title">商品与品类</h2>
+          <p class="section-desc">按 GMV 看头部商品，同时观察品类结构的集中度。</p>
+        </div>
+        <span class="section-chip">DWS 商品排行 / ADS TOP20</span>
+      </div>
+      <div class="grid-2 grid-2-wide">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">商品排行 TOP20</span>
+              <h2>头部商品销售表现</h2>
+            </div>
+            <div class="seg-control" id="productMetric" role="group" aria-label="选择商品排行口径">
+              <button type="button" class="seg-btn active" data-metric="gmv">GMV</button>
+              <button type="button" class="seg-btn" data-metric="qty">销量</button>
+            </div>
+          </div>
+          <div id="chartTop20" class="chart chart-tall"></div>
+          <div class="conclusion" id="conclTop20"></div>
+          <div class="note">GMV 排行取 gmv_rank 前 20；销量排行取 qty_rank 前 20。商品名称后括号内为 product_id，用于区分同名商品。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">品类结构</span>
+              <h2>品类 GMV 份额</h2>
+            </div>
+            <span class="panel-pill">扇区 = GMV</span>
+          </div>
+          <div id="chartCategoryMix" class="chart chart-tall"></div>
+          <div class="conclusion" id="conclCategory"></div>
+          <div class="note">品类 GMV 为有效订单 amount 合计；扇区越大代表品类 GMV 越高，颜色区分品类。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 05 RFM ============================== -->
+    <section class="section" id="rfm">
+      <div class="section-head">
+        <span class="section-index">05</span>
+        <div>
+          <h2 class="section-title">RFM 消费分层</h2>
+          <p class="section-desc">R 最近购买、F 购买频次、M 消费金额，按五分位打分后组合成 8 类客群。</p>
+        </div>
+        <span class="section-chip">DWS RFM / ADS 客群结构</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">客群结构</span>
+              <h2>八类 RFM 客群人数</h2>
+            </div>
+            <span class="panel-pill">购买用户 90,038</span>
+          </div>
+          <div id="chartRfmDonut" class="chart"></div>
+          <div class="conclusion" id="conclRfm"></div>
+          <div class="note">R：≤25 / ≤47 / ≤73 / ≤118 天分别 5/4/3/2 分，否则 1 分；F：≥6 / 4~5 / 3 / 2 / 1 分别 5~1 分；M：≥10687.61 / 5718.09 / 1405.38 / 489.97 分别 5~2 分，否则 1 分。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">价值贡献</span>
+              <h2>各客群 GMV 占比</h2>
+            </div>
+            <span class="panel-pill">八类客群</span>
+          </div>
+          <div id="chartRfmGmv" class="chart"></div>
+          <div class="conclusion" id="conclRfmGmv"></div>
+          <div class="note">客群标签按 R/F/M 是否达到 4 分划分：重要价值 / 重要保持 / 重要发展 / 重要挽留，以及对应的“一般”四类。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 06 口碑 ============================== -->
+    <section class="section" id="sentiment">
+      <div class="section-head">
+        <span class="section-index">06</span>
+        <div>
+          <h2 class="section-title">品类口碑与经营绩效</h2>
+          <p class="section-desc">评论中的品类前缀被解析成结构化字段，4~5 星为正面、3 星为中性、1~2 星为负面。</p>
+        </div>
+        <span class="section-chip">DWS 品类情感 / ADS 品类绩效</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">情感结构</span>
+              <h2>品类好评 / 中评 / 差评占比</h2>
+            </div>
+            <span class="panel-pill">评论 20,000</span>
+          </div>
+          <div id="chartSentiment" class="chart"></div>
+          <div class="conclusion" id="conclSentiment"></div>
+          <div class="note">好评率 = 评分 ≥4 的评论数 / 该品类全部有效评论数；情感标签由评分生成，评论正文已解析出品类与正文两列。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">经营绩效</span>
+              <h2>客单价 vs 好评率</h2>
+            </div>
+            <span class="panel-pill">气泡 = GMV 份额</span>
+          </div>
+          <div id="chartCategoryBubble" class="chart"></div>
+          <div class="conclusion" id="conclCategoryBubble"></div>
+          <div class="note">横轴为品类客单价（AOV，对数刻度），纵轴为好评率；气泡面积按品类 GMV 份额缩放。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 07 渠道 ============================== -->
+    <section class="section" id="channel">
+      <div class="section-head">
+        <span class="section-index">07</span>
+        <div>
+          <h2 class="section-title">渠道转化</h2>
+          <p class="section-desc">从注册到首购再到复购，渠道之间的差异需要用同一把尺子比较。</p>
+        </div>
+        <span class="section-chip">DWS 渠道转化</span>
+      </div>
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">用户漏斗</span>
+              <h2>全站注册 → 购买 → 复购</h2>
+            </div>
+          </div>
+          <div id="chartFunnel" class="chart"></div>
+          <div class="conclusion" id="conclFunnel"></div>
+          <div class="note">用户级漏斗：注册用户为全量用户；购买用户为有效订单去重用户；复购用户为有效订单数 ≥2 的用户。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">GMV 结构</span>
+              <h2>渠道 GMV 份额</h2>
+            </div>
+          </div>
+          <div id="chartChannelGmv" class="chart"></div>
+          <div class="conclusion" id="conclChannelGmv"></div>
+          <div class="note">渠道为用户注册渠道；GMV 按用户归因到注册渠道。</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">转化指标</span>
+              <h2>渠道转化率对比</h2>
+            </div>
+          </div>
+          <div id="chartChannelConv" class="chart"></div>
+          <div class="conclusion" id="conclChannelConv"></div>
+          <div class="note">购买率 = 购买用户 / 注册用户；复购率 = 复购用户 / 购买用户；点击→加购、加购→下单为累计行为次数口径。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <span class="brand-mark small">DW</span>
+        <strong>电商订单与用户行为离线数仓</strong>
+        <p>Hive SQL 四层建模 · META 质量治理 · MySQL 结果库 · 离线 ECharts 看板</p>
+      </div>
+      <div>
+        <strong>核心口径</strong>
+        <p>有效订单：Paid / Shipped / Delivered，且不在隔离区；GMV = amount 合计；复购率 = 有效订单数 ≥2 的用户 / 购买用户；好评率 = 评分 ≥4 的评论 / 全部评论。</p>
+      </div>
+      <div>
+        <strong>数据血缘</strong>
+        <p>order.csv / user.csv / reviews.csv → ODS → DWD → DWS → META → ADS → MySQL ecom_dw → dashboard_data.js。看板数据由 MySQL 结果库导出，前端不直连 Hive。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span id="footerMeta">批次 2025-01-05 · 离线快照</span>
+      <span>河南工程学院 · 电商数据分析综合实践</span>
+    </div>
+  </footer>
+
+  <script src="static/js/echarts.min.js"></script>
+  <script src="static/data/dashboard_data.js"></script>
+  <script src="static/js/dashboard.js"></script>
+</body>
+</html>

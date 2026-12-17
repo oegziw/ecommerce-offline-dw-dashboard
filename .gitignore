@@ -1,0 +1,44 @@
+# ===== 原始数据与大数据文件（GitHub 单文件 100MB 限制 + 课程数据不重复附带） =====
+/data/
+*.csv
+*.tsv
+*.duckdb
+*.sqlite
+*.zip
+*.tar.gz
+*.tgz
+*.gz
+*.7z
+*.rar
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# ===== 本地临时/缓存/安装包（不属于源码工程） =====
+_local/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env.bak/
+*.log
+*.tmp
+*.bak
+~$*
+.DS_Store
+Thumbs.db
+
+# ===== 交付物（含个人学号姓名、答辩录屏、最终压缩包，按"源码工程"范围不上传） =====
+deliverables/
+
+# ===== 运行结果数据（CSV 已在 .csv 规则排除；保留验证报告供查阅） =====
+/output/*
+/output_hive/*
+!/output/validation_report.md
+
+# ===== 编辑器/系统 =====
+.vscode/
+.idea/
+*.swp
